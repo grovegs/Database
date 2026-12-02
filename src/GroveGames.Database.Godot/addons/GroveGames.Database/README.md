@@ -3,7 +3,7 @@
 Fast, crash-safe local document database for games on .NET, Unity and Godot, built on [GroveGames.Serialization](https://github.com/grovegs/Serialization).
 
 [![Build Status](https://github.com/grovegs/Database/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/release.yml)
-[![Checks](https://github.com/grovegs/Database/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/checks.yml)
+[![Tests](https://github.com/grovegs/Database/actions/workflows/tests.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/tests.yml)
 [![Latest Release](https://img.shields.io/github/v/release/grovegs/Database)](https://github.com/grovegs/Database/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.Database)](https://www.nuget.org/packages/GroveGames.Database)
 
