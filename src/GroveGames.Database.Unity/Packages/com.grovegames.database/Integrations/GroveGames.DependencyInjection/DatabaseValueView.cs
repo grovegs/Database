@@ -127,7 +127,7 @@ namespace GroveGames.Database.Unity.DeveloperTools
 
         private void AddChildren(VisualElement container, DatabaseValueNode node)
         {
-            var children = node.Children;
+            var children = node.GetChildren();
 
             if (children.Count == 0)
             {
@@ -269,7 +269,7 @@ namespace GroveGames.Database.Unity.DeveloperTools
 
         private static string Summarize(DatabaseValueNode node)
         {
-            var children = node.Children;
+            var children = node.GetChildren();
 
             if (node.Kind == DatabaseValueKind.List)
             {
