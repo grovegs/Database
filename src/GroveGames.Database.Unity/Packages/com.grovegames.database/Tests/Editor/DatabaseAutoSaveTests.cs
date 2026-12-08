@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -143,11 +143,6 @@ namespace GroveGames.Database.Unity.Editor.Tests
 
             public int Saves => _saves;
             public bool IsThrowing { get; set; }
-
-            public void AddMigrations<T>(params IMigration<T>[] migrations)
-            {
-                throw new NotSupportedException();
-            }
 
             public IDocument<T> GetDocument<T>(string name) where T : new()
             {

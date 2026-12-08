@@ -65,7 +65,7 @@ database.Save();
 
 ### Migrations
 
-When a change to a stored type would make existing values unreadable, add a migration for it instead of changing the values by hand. A migration upgrades a value from one version to the next by field name:
+When a change to a stored type would make existing values unreadable, write a migration for it instead of changing the values by hand. A migration upgrades a value from one version to the next by field name:
 
 ```csharp
 public sealed class PlayerRenameCoins : IMigration<Player>
@@ -77,16 +77,23 @@ public sealed class PlayerRenameCoins : IMigration<Player>
         root.AsObject.Rename("coins", "gold");
     }
 }
-
-database.AddMigrations<Player>(new PlayerRenameCoins(), new PlayerXpToLevel());
-var players = database.GetDocumentCollection<int, Player>("players", player => player.Id);
 ```
 
+That is all: the source generator in this package finds every `IMigration<T>` in the assembly and registers it when the assembly loads, so there is nothing to call. An older value is migrated when its store is opened.
+
 - **Version:** a type's version is its number of migrations plus one, so a type without migrations is version 1. There is no version to declare.
-- **Order:** pass every migration of the type, in order from version 1 with none missing. Anything else throws `ArgumentException`, so a migration is never removed once a build with it has shipped.
-- **When:** call `AddMigrations<T>` once per type, before opening a store of `T`. A second call, or a call after a store of `T` was opened, throws `InvalidOperationException`.
-- **Scope:** migrations belong to the database they were added to and apply to every store of `T` in it. They apply to the stored type itself, not to a type used as one of its members; a change inside a member is migrated by the type that contains it.
+- **Order:** the migrations of a type run from version 1 with none missing or repeated, and `FromVersion` returns a constant. A migration is never removed once a build with it has shipped.
+- **Where:** a migration is a public or internal class or struct with a parameterless constructor, in the assembly that declares its type.
+- **Scope:** migrations belong to the type, so every store of `T` in every database of the process uses them. They apply to the stored type itself, not to a type used as one of its members; a change inside a member is migrated by the type that contains it.
 - **Newer data:** a value written with more migrations than this build has throws `FormatException` when its store is opened.
+
+The generator reports what it cannot register:
+
+| Diagnostic | Meaning                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GGD001`   | A migration is abstract, generic, not public or internal, or has no parameterless constructor                      |
+| `GGD002`   | The migrations of a type do not run from version 1 without a gap or a repeat, or a `FromVersion` is not a constant |
+| `GGD003`   | A migration is for a type declared in another assembly                                                             |
 
 ### Durability
 

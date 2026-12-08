@@ -7,6 +7,12 @@ public sealed class FileDatabaseTests : IDisposable
 {
     private readonly string _directory;
 
+    static FileDatabaseTests()
+    {
+        Migrations.Register<DatabaseSaveV2>(new DatabaseSaveV2RenameCoins());
+        Migrations.Register<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
+    }
+
     public FileDatabaseTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -32,48 +38,6 @@ public sealed class FileDatabaseTests : IDisposable
     }
 
     [Fact]
-    public void AddMigrations_FirstNotFromVersionOne_ThrowsArgumentException()
-    {
-        using var database = Open();
-
-        Assert.Throws<ArgumentException>(() => database.AddMigrations(new DatabaseSaveXpToLevel()));
-    }
-
-    [Fact]
-    public void AddMigrations_OutOfOrder_ThrowsArgumentException()
-    {
-        using var database = Open();
-
-        Assert.Throws<ArgumentException>(() => database.AddMigrations<DatabaseSave>(new DatabaseSaveXpToLevel(), new DatabaseSaveRenameCoins()));
-    }
-
-    [Fact]
-    public void AddMigrations_SameVersionTwice_ThrowsArgumentException()
-    {
-        using var database = Open();
-
-        Assert.Throws<ArgumentException>(() => database.AddMigrations<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveRenameCoins()));
-    }
-
-    [Fact]
-    public void AddMigrations_SameTypeTwice_ThrowsInvalidOperationException()
-    {
-        using var database = Open();
-        database.AddMigrations(new DatabaseSaveRenameCoins());
-
-        Assert.Throws<InvalidOperationException>(() => database.AddMigrations(new DatabaseSaveRenameCoins()));
-    }
-
-    [Fact]
-    public void AddMigrations_StoreOfTypeAlreadyOpen_ThrowsInvalidOperationException()
-    {
-        using var database = Open();
-        database.GetDocument<DatabaseSave>("save");
-
-        Assert.Throws<InvalidOperationException>(() => database.AddMigrations(new DatabaseSaveRenameCoins()));
-    }
-
-    [Fact]
     public void GetDocument_ValueTwoVersionsBehind_AppliesEveryMigrationInOrder()
     {
         using (var database = Open())
@@ -82,7 +46,6 @@ public sealed class FileDatabaseTests : IDisposable
         }
 
         using var reopened = Open();
-        reopened.AddMigrations<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
         var save = reopened.GetDocument<DatabaseSave>("save").Value;
 
         Assert.Equal(2, save.Level);
@@ -94,14 +57,12 @@ public sealed class FileDatabaseTests : IDisposable
     {
         using (var database = Open())
         {
-            database.AddMigrations(new DatabaseSaveV2RenameCoins());
             database.GetDocument<DatabaseSaveV2>("save").Set(new DatabaseSaveV2 { Xp = 300, Gems = 9 });
         }
 
         DatabaseSaveRenameCoins.Applied = 0;
 
         using var reopened = Open();
-        reopened.AddMigrations<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
         var save = reopened.GetDocument<DatabaseSave>("save").Value;
 
         Assert.Equal(0, DatabaseSaveRenameCoins.Applied);
@@ -114,14 +75,12 @@ public sealed class FileDatabaseTests : IDisposable
     {
         using (var database = Open())
         {
-            database.AddMigrations<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
             database.GetDocument<DatabaseSave>("save").Set(new DatabaseSave { Level = 4 });
         }
 
         using var reopened = Open();
-        reopened.AddMigrations(new DatabaseSaveRenameCoins());
 
-        Assert.Throws<FormatException>(() => reopened.GetDocument<DatabaseSave>("save"));
+        Assert.Throws<FormatException>(() => reopened.GetDocument<DatabaseSaveV2>("save"));
     }
 
     [Fact]
@@ -129,13 +88,12 @@ public sealed class FileDatabaseTests : IDisposable
     {
         using (var database = Open())
         {
-            database.AddMigrations(new DatabaseSaveRenameCoins());
             database.GetDocumentCollection<int, DatabaseSave>("saves", save => save.Level).Upsert(new DatabaseSave { Level = 4 });
         }
 
         using var reopened = Open();
 
-        Assert.Throws<FormatException>(() => reopened.GetDocumentCollection<int, DatabaseSave>("saves", save => save.Level));
+        Assert.Throws<FormatException>(() => reopened.GetDocumentCollection<int, DatabaseSaveV2>("saves", save => save.Xp));
     }
 
     [Fact]

@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GroveGames.Database\GroveGames.Database.csproj" />
+    <ProjectReference Include="..\..\src\GroveGames.Database.Generator\GroveGames.Database.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

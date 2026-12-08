@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="src\GroveGames.Database\GroveGames.Database.csproj" />
+  <Project Path="src\GroveGames.Database.Generator\GroveGames.Database.Generator.csproj" />
   <Project Path="tests\GroveGames.Database.Tests\GroveGames.Database.Tests.csproj" />
+  <Project Path="tests\GroveGames.Database.Generator.Tests\GroveGames.Database.Generator.Tests.csproj" />
 </Solution>

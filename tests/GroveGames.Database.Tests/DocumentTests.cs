@@ -6,6 +6,11 @@ public sealed class DocumentTests : IDisposable
 {
     private readonly string _directory;
 
+    static DocumentTests()
+    {
+        Migrations.Register<DocumentAudio>(new DocumentAudioRenameVolume());
+    }
+
     public DocumentTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -103,12 +108,10 @@ public sealed class DocumentTests : IDisposable
 
         using (var database = Open())
         {
-            database.AddMigrations(new DocumentAudioRenameVolume());
             Assert.Equal(0.25f, database.GetDocument<DocumentAudio>("audio").Value.Master);
         }
 
         using var reopened = Open();
-        reopened.AddMigrations(new DocumentAudioRenameVolume());
         var audio = reopened.GetDocument<DocumentAudio>("audio").Value;
 
         Assert.Equal(1, DocumentAudioRenameVolume.Applied);

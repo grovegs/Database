@@ -6,6 +6,12 @@ public sealed class DocumentCollectionTests : IDisposable
 {
     private readonly string _directory;
 
+    static DocumentCollectionTests()
+    {
+        Migrations.Register<CollectionProfile>(new CollectionProfileRenameName());
+        Migrations.Register<CollectionRank>(new CollectionRankAddScore());
+    }
+
     public DocumentCollectionTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -204,7 +210,6 @@ public sealed class DocumentCollectionTests : IDisposable
         }
 
         using var reopened = Open();
-        reopened.AddMigrations(new CollectionProfileRenameName());
         var profiles = reopened.GetDocumentCollection<int, CollectionProfile>("profiles", profile => profile.Id);
 
         Assert.Equal("old", profiles.Get(1).DisplayName);
@@ -224,7 +229,6 @@ public sealed class DocumentCollectionTests : IDisposable
 
         using (var database = Open())
         {
-            database.AddMigrations(new CollectionRankAddScore());
             var ranks = database.GetDocumentCollection<int, CollectionRank>("ranks", rank => rank.Id);
             Assert.Equal(20, ranks.Get(2).Score);
         }
@@ -232,7 +236,6 @@ public sealed class DocumentCollectionTests : IDisposable
         Assert.Equal(2, CollectionRankAddScore.Applied);
 
         using var reopened = Open();
-        reopened.AddMigrations(new CollectionRankAddScore());
         var reloaded = reopened.GetDocumentCollection<int, CollectionRank>("ranks", rank => rank.Id);
 
         Assert.Equal(2, CollectionRankAddScore.Applied);

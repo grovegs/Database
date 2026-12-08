@@ -14,7 +14,6 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
     private readonly JsonSerializer _json;
     private DatabaseProtection _protection;
     private readonly Dictionary<string, IStore> _stores;
-    private readonly Dictionary<Type, object> _migrations;
     private readonly Action<string, Exception>? _unreadableStoreHandler;
     private bool _disposed;
     private bool _areExistingStoresSigned;
@@ -50,7 +49,6 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
         _json = new JsonSerializer();
         _protection = protection;
         _stores = new Dictionary<string, IStore>(StringComparer.Ordinal);
-        _migrations = [];
         _unreadableStoreHandler = unreadableStoreHandler;
         _disposed = false;
 
@@ -72,38 +70,15 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
     internal bool AreExistingStoresSigned => _areExistingStoresSigned;
     public IReadOnlyCollection<string> OpenStoreNames => _stores.Keys;
 
-    public void AddMigrations<T>(params IMigration<T>[] migrations)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(migrations);
-
-        for (var i = 0; i < migrations.Length; i++)
-        {
-            if (migrations[i] is null || migrations[i].FromVersion != i + 1)
-            {
-                throw new ArgumentException($"The migrations of {typeof(T).Name} must be in order from v1 with none missing, but the one at index {i} is not from v{i + 1}.", nameof(migrations));
-            }
-        }
-
-        if (!_migrations.TryAdd(typeof(T), migrations.AsSpan().ToArray()))
-        {
-            throw new InvalidOperationException($"The migrations of {typeof(T).Name} must be added once, before a store of it is opened.");
-        }
-    }
-
     public IDocument<T> GetDocument<T>(string name) where T : new()
     {
-        var document = GetStore(name, this, static (path, signer, database) => new Document<T>(path, database.CreateSerializer<T>(), signer));
-        _migrations.TryAdd(typeof(T), Array.Empty<IMigration<T>>());
-        return document;
+        return GetStore(name, _serializer, static (path, signer, serializer) => new Document<T>(path, new VersionedSerializer<T>(serializer, Migrations.Get<T>()), signer));
     }
 
     public IDocumentCollection<TKey, T> GetDocumentCollection<TKey, T>(string name, Func<T, TKey> keySelector) where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(keySelector);
-        var collection = GetStore(name, (this, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, state.Item1.CreateSerializer<T>(), state.keySelector, signer));
-        _migrations.TryAdd(typeof(T), Array.Empty<IMigration<T>>());
-        return collection;
+        return GetStore(name, (_serializer, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, new VersionedSerializer<T>(state._serializer, Migrations.Get<T>()), state.keySelector, signer));
     }
 
     public bool IsCollection(string name)
@@ -219,12 +194,6 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
         {
             ExceptionDispatchInfo.Capture(first).Throw();
         }
-    }
-
-    private VersionedSerializer<T> CreateSerializer<T>()
-    {
-        var migrations = _migrations.TryGetValue(typeof(T), out var added) ? (IMigration<T>[])added : [];
-        return new VersionedSerializer<T>(_serializer, migrations);
     }
 
     private TStore GetStore<TStore, TState>(string name, TState state, Func<string, IEntrySigner, TState, TStore> create) where TStore : class, IStore
