@@ -37,23 +37,7 @@ namespace GroveGames.Database.Unity
         public Type ValueType => _valueType;
         public bool IsEditable => _isEditable;
 
-        public bool IsTruncated
-        {
-            get
-            {
-                EnsureChildren();
-                return _isTruncated;
-            }
-        }
-
-        public IReadOnlyList<DatabaseValueNode> Children
-        {
-            get
-            {
-                EnsureChildren();
-                return _children!;
-            }
-        }
+        public bool IsTruncated => _isTruncated;
 
         public string Text => Format(Value);
 
@@ -290,11 +274,11 @@ namespace GroveGames.Database.Unity
             _kind = Value is IEnumerable ? DatabaseValueKind.List : DatabaseValueKind.Object;
         }
 
-        private void EnsureChildren()
+        public IReadOnlyList<DatabaseValueNode> GetChildren()
         {
             if (_children != null)
             {
-                return;
+                return _children;
             }
 
             _children = new List<DatabaseValueNode>();
@@ -315,6 +299,8 @@ namespace GroveGames.Database.Unity
                     AddMembers(target);
                     break;
             }
+
+            return _children;
         }
 
         private void AddDictionaryItems(IDictionary dictionary)

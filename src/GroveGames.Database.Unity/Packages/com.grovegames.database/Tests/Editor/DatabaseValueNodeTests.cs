@@ -11,7 +11,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var node = CreateRoot(new TestRecord());
 
-            var children = node.Children;
+            var children = node.GetChildren();
 
             Assert.That(children.Count, Is.EqualTo(7));
             Assert.That(children[0].Label, Is.EqualTo("Id"));
@@ -26,7 +26,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
 
             var labels = new List<string>();
 
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 labels.Add(child.Label);
             }
@@ -43,7 +43,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
             object? changed = null;
             var node = DatabaseValueNode.CreateRoot("record", "record", record, value => changed = value);
 
-            var isSet = node.Children[0].TrySetText("42");
+            var isSet = node.GetChildren()[0].TrySetText("42");
 
             Assert.That(isSet, Is.True);
             Assert.That(record.Id, Is.EqualTo(42));
@@ -56,7 +56,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
             var record = new TestRecord { Id = 3 };
             var node = CreateRoot(record);
 
-            var isSet = node.Children[0].TrySetText("abc");
+            var isSet = node.GetChildren()[0].TrySetText("abc");
 
             Assert.That(isSet, Is.False);
             Assert.That(record.Id, Is.EqualTo(3));
@@ -67,7 +67,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var record = new TestRecord();
             var node = CreateRoot(record);
-            var enabled = node.Children[1];
+            var enabled = node.GetChildren()[1];
 
             var isSet = enabled.TrySet(true);
 
@@ -81,9 +81,9 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var record = new TestRecord();
             var node = CreateRoot(record);
-            var position = node.Children[2];
+            var position = node.GetChildren()[2];
 
-            position.Children[0].TrySetText("1.5");
+            position.GetChildren()[0].TrySetText("1.5");
 
             Assert.That(position.Kind, Is.EqualTo(DatabaseValueKind.Object));
             Assert.That(record.Position.X, Is.EqualTo(1.5f));
@@ -95,9 +95,9 @@ namespace GroveGames.Database.Unity.Editor.Tests
             var record = new TestRecord();
             record.Scores.Add(1);
             var node = CreateRoot(record);
-            var scores = node.Children[3];
+            var scores = node.GetChildren()[3];
 
-            scores.Children[0].TrySetText("9");
+            scores.GetChildren()[0].TrySetText("9");
 
             Assert.That(scores.Kind, Is.EqualTo(DatabaseValueKind.List));
             Assert.That(record.Scores[0], Is.EqualTo(9));
@@ -108,7 +108,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var record = new TestRecord();
             var node = CreateRoot(record);
-            var name = node.Children[4];
+            var name = node.GetChildren()[4];
 
             name.TrySetText("Ant");
 
@@ -122,7 +122,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
             var record = new TestRecord { Limit = 5 };
             var node = CreateRoot(record);
 
-            var isSet = node.Children[5].TrySetText(string.Empty);
+            var isSet = node.GetChildren()[5].TrySetText(string.Empty);
 
             Assert.That(isSet, Is.True);
             Assert.That(record.Limit, Is.Null);
@@ -133,7 +133,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var record = new TestRecord();
             var node = CreateRoot(record);
-            var title = node.Children[6];
+            var title = node.GetChildren()[6];
 
             var isSet = title.TrySetText("Other");
 
@@ -165,7 +165,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var record = new TestAmountRecord { Amount = new TestAmount(14, "a") };
             var node = CreateRoot(record);
-            var amount = node.Children[0];
+            var amount = node.GetChildren()[0];
 
             var isSet = amount.TrySetText("3b");
 
@@ -179,7 +179,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
         {
             var node = CreateRoot(new TestAmountRecord { Amount = new TestAmount(14, "a") });
 
-            var text = node.Children[0].Text;
+            var text = node.GetChildren()[0].Text;
 
             Assert.That(text, Is.EqualTo("14a"));
         }
@@ -190,7 +190,7 @@ namespace GroveGames.Database.Unity.Editor.Tests
             var record = new TestAmountRecord { Amount = new TestAmount(14, "a") };
             var node = CreateRoot(record);
 
-            var isSet = node.Children[0].TrySetText("abc");
+            var isSet = node.GetChildren()[0].TrySetText("abc");
 
             Assert.That(isSet, Is.False);
             Assert.That(record.Amount.ToString(), Is.EqualTo("14a"));
