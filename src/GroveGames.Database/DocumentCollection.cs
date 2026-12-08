@@ -12,13 +12,13 @@ public sealed class DocumentCollection<TKey, T> : IDocumentCollection<TKey, T>, 
     private const int CompactionThreshold = 16;
 
     private readonly StoreFile _file;
-    private readonly MessagePackSerializer _serializer;
+    private readonly VersionedSerializer<T> _serializer;
     private readonly Func<T, TKey> _keySelector;
     private readonly IKeyCodec<TKey> _keyCodec;
     private readonly Dictionary<TKey, T> _items;
     private int _entryCount;
 
-    internal DocumentCollection(string path, MessagePackSerializer serializer, Func<T, TKey> keySelector, IEntrySigner signer)
+    internal DocumentCollection(string path, VersionedSerializer<T> serializer, Func<T, TKey> keySelector, IEntrySigner signer)
     {
         _serializer = serializer;
         _keySelector = keySelector;
@@ -204,7 +204,7 @@ public sealed class DocumentCollection<TKey, T> : IDocumentCollection<TKey, T>, 
     {
         var payload = _file.BeginEntry(EntryKind.Upsert);
         _keyCodec.Write(payload, key);
-        _serializer.Serialize(value, payload);
+        _serializer.Write(value, payload);
         _file.CommitEntry();
     }
 
@@ -235,7 +235,6 @@ public sealed class DocumentCollection<TKey, T> : IDocumentCollection<TKey, T>, 
             }
         }
 
-        var version = Formatters.GetVersion<T>();
         var live = new List<(StoredEntry Entry, TKey Key, bool Outdated)>(latest.Count);
         var outdated = false;
 
@@ -244,8 +243,7 @@ public sealed class DocumentCollection<TKey, T> : IDocumentCollection<TKey, T>, 
             var entry = entries[pair.Value.Index];
             var keyLength = pair.Value.KeyLength;
             var payload = contents.AsMemory(entry.PayloadStart + keyLength, entry.PayloadLength - keyLength);
-            _items[pair.Key] = _serializer.Deserialize<T>(payload)!;
-            var isOutdated = _serializer.ReadVersion(payload) < version;
+            _items[pair.Key] = _serializer.Read(payload, out var isOutdated)!;
             live.Add((entry, pair.Key, isOutdated));
             outdated |= isOutdated;
         }

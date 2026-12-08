@@ -10,11 +10,11 @@ public sealed class Document<T> : IDocument<T>, IStore
     private const int CompactionThreshold = 16;
 
     private readonly StoreFile _file;
-    private readonly MessagePackSerializer _serializer;
+    private readonly VersionedSerializer<T> _serializer;
     private T _value;
     private int _entryCount;
 
-    internal Document(string path, MessagePackSerializer serializer, IEntrySigner signer)
+    internal Document(string path, VersionedSerializer<T> serializer, IEntrySigner signer)
     {
         _serializer = serializer;
         _file = StoreFile.Open(path, StoreKind.Document, signer);
@@ -85,7 +85,7 @@ public sealed class Document<T> : IDocument<T>, IStore
 
     private void WriteValue(T value)
     {
-        _serializer.Serialize(value, _file.BeginEntry(EntryKind.Value));
+        _serializer.Write(value, _file.BeginEntry(EntryKind.Value));
         _file.CommitEntry();
     }
 
@@ -113,9 +113,9 @@ public sealed class Document<T> : IDocument<T>, IStore
         _entryCount = 1;
 
         var payload = _file.Contents.AsMemory(entries[latest].PayloadStart, entries[latest].PayloadLength);
-        var value = _serializer.Deserialize<T>(payload) ?? new T();
+        var value = _serializer.Read(payload, out var isOutdated) ?? new T();
 
-        if (_serializer.ReadVersion(payload) < Formatters.GetVersion<T>())
+        if (isOutdated)
         {
             _file.Rewrite((this, value), static (_, state) => state.Item1.WriteValue(state.value));
         }
