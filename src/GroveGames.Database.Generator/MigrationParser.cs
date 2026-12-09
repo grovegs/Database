@@ -10,20 +10,7 @@ internal static class MigrationParser
 
     public static bool IsCandidate(SyntaxNode node)
     {
-        if (node is not (ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax) || ((TypeDeclarationSyntax)node).BaseList is not { } baseList)
-        {
-            return false;
-        }
-
-        foreach (var baseType in baseList.Types)
-        {
-            if (RightmostName(baseType.Type).IndexOf("Migration", StringComparison.Ordinal) >= 0 || IsGeneric(baseType.Type))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return node is TypeDeclarationSyntax { BaseList: not null } and (ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax);
     }
 
     public static MigrationModel? Parse(GeneratorSyntaxContext context, CancellationToken cancellationToken)
@@ -60,22 +47,6 @@ internal static class MigrationParser
             !type.IsGenericType && IsAccessible(type) && HasParameterlessConstructor(type),
             target.TypeKind == TypeKind.TypeParameter || SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, context.SemanticModel.Compilation.Assembly),
             LocationInfo.From(type.Locations.FirstOrDefault()));
-    }
-
-    private static bool IsGeneric(TypeSyntax type)
-    {
-        return type is GenericNameSyntax || (type is QualifiedNameSyntax { Right: GenericNameSyntax }) || (type is AliasQualifiedNameSyntax { Name: GenericNameSyntax });
-    }
-
-    private static string RightmostName(TypeSyntax type)
-    {
-        return type switch
-        {
-            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
-            AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
-            SimpleNameSyntax simple => simple.Identifier.ValueText,
-            _ => string.Empty
-        };
     }
 
     private static int? GetFromVersion(GeneratorSyntaxContext context, CancellationToken cancellationToken)

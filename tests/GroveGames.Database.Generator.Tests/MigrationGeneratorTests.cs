@@ -163,6 +163,36 @@ public sealed class MigrationGeneratorTests
     }
 
     [Fact]
+    public void Generate_MigrationsDerivedFromPlainBaseClass_RegistersEachOfThem()
+    {
+        var result = Run(Header + """
+            public abstract class RenameBase : IMigration<Save>
+            {
+                public abstract int FromVersion { get; }
+
+                public void Apply(DataValue root)
+                {
+                }
+            }
+
+            public sealed class SaveRenameCoins : RenameBase
+            {
+                public override int FromVersion => 1;
+            }
+
+            public sealed class SaveRenameGems : RenameBase
+            {
+                public override int FromVersion => 2;
+            }
+            """);
+
+        Assert.Empty(result.GeneratorDiagnostics);
+        Assert.Empty(result.CompilationErrors);
+        var source = Assert.Single(result.GeneratedSources);
+        Assert.Contains("Migrations.Register<global::Game.Save>(new global::Game.SaveRenameCoins(), new global::Game.SaveRenameGems());", source);
+    }
+
+    [Fact]
     public void Generate_NoMigrations_EmitsNothing()
     {
         var result = Run("""
