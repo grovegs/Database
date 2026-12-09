@@ -8,7 +8,7 @@ public sealed class DocumentTests : IDisposable
 
     static DocumentTests()
     {
-        Migrations.Register<DocumentAudio>(new DocumentAudioRenameVolume());
+        Migrations.Register<DocumentAudio>(_ => new DocumentAudioRenameVolume());
     }
 
     public DocumentTests()

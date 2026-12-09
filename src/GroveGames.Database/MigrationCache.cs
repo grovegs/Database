@@ -2,5 +2,5 @@
 
 internal static class MigrationCache<T>
 {
-    public static IMigration<T>[]? Migrations;
+    public static Func<IServiceProvider?, IMigration<T>>[]? Factories;
 }

@@ -7,7 +7,7 @@ internal static class MigrationDiagnostics
     private const string Category = "GroveGames.Database";
 
     public static readonly DiagnosticDescriptor InvalidMigration = new(
-        "GGD001", "Invalid migration", "Migration '{0}' must be a public or internal, non-generic class or struct with a parameterless constructor", Category, DiagnosticSeverity.Error, true);
+        "GGD001", "Invalid migration", "Migration '{0}' must be a public or internal, non-generic class or struct with one public or internal constructor", Category, DiagnosticSeverity.Error, true);
 
     public static readonly DiagnosticDescriptor InvalidSequence = new(
         "GGD002", "Invalid migration sequence", "The migrations of '{0}' must run from version 1 with none missing or repeated, but {1}", Category, DiagnosticSeverity.Error, true);

@@ -85,7 +85,14 @@ internal static class MigrationRegistrationEmitter
 
             foreach (var migration in sequence)
             {
-                arguments.Append(arguments.Length == 0 ? "new " : ", new ").Append(migration.FullName).Append("()");
+                arguments.Append(arguments.Length == 0 ? string.Empty : ", ").Append(migration.Services.Count == 0 ? "_" : "services").Append(" => new ").Append(migration.FullName).Append('(');
+
+                for (var i = 0; i < migration.Services.Count; i++)
+                {
+                    arguments.Append(i == 0 ? string.Empty : ", ").Append("global::GroveGames.Database.Migrations.Resolve<").Append(migration.FullName).Append(", ").Append(migration.Services[i]).Append(">(services)");
+                }
+
+                arguments.Append(')');
             }
 
             code.Line($"global::GroveGames.Database.Migrations.Register<{sequence[0].TargetFullName}>({arguments});");

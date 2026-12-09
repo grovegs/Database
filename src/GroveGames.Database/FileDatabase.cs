@@ -15,6 +15,7 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
     private DatabaseProtection _protection;
     private readonly Dictionary<string, IStore> _stores;
     private readonly Action<string, Exception>? _unreadableStoreHandler;
+    private readonly IServiceProvider? _services;
     private bool _disposed;
     private bool _areExistingStoresSigned;
 
@@ -29,6 +30,11 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
     }
 
     public FileDatabase(string directory, DatabaseProtection protection, Action<string, Exception>? unreadableStoreHandler)
+        : this(directory, protection, unreadableStoreHandler, null)
+    {
+    }
+
+    public FileDatabase(string directory, DatabaseProtection protection, Action<string, Exception>? unreadableStoreHandler, IServiceProvider? services)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
         ArgumentNullException.ThrowIfNull(protection);
@@ -50,6 +56,7 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
         _protection = protection;
         _stores = new Dictionary<string, IStore>(StringComparer.Ordinal);
         _unreadableStoreHandler = unreadableStoreHandler;
+        _services = services;
         _disposed = false;
 
         _areExistingStoresSigned = true;
@@ -72,13 +79,13 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
 
     public IDocument<T> GetDocument<T>(string name) where T : new()
     {
-        return GetStore(name, _serializer, static (path, signer, serializer) => new Document<T>(path, new VersionedSerializer<T>(serializer, Migrations.Get<T>()), signer));
+        return GetStore(name, (_serializer, _services), static (path, signer, state) => new Document<T>(path, new VersionedSerializer<T>(state._serializer, Migrations.Get<T>(), state._services), signer));
     }
 
     public IDocumentCollection<TKey, T> GetDocumentCollection<TKey, T>(string name, Func<T, TKey> keySelector) where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(keySelector);
-        return GetStore(name, (_serializer, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, new VersionedSerializer<T>(state._serializer, Migrations.Get<T>()), state.keySelector, signer));
+        return GetStore(name, (_serializer, _services, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, new VersionedSerializer<T>(state._serializer, Migrations.Get<T>(), state._services), state.keySelector, signer));
     }
 
     public bool IsCollection(string name)

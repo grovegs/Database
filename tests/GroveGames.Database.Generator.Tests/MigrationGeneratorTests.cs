@@ -82,7 +82,7 @@ public sealed class MigrationGeneratorTests
         var source = Assert.Single(result.GeneratedSources);
         Assert.Contains("internal static class TestsMigrationRegistration", source);
         Assert.Contains("[global::System.Runtime.CompilerServices.ModuleInitializer]", source);
-        Assert.Contains("global::GroveGames.Database.Migrations.Register<global::Game.Save>(new global::Game.SaveRenameCoins(), new global::Game.SaveXpToLevel());", source);
+        Assert.Contains("global::GroveGames.Database.Migrations.Register<global::Game.Save>(_ => new global::Game.SaveRenameCoins(), _ => new global::Game.SaveXpToLevel());", source);
     }
 
     [Fact]
@@ -132,8 +132,8 @@ public sealed class MigrationGeneratorTests
         Assert.Empty(result.GeneratorDiagnostics);
         Assert.Empty(result.CompilationErrors);
         var source = Assert.Single(result.GeneratedSources);
-        Assert.Contains("Migrations.Register<global::Game.Save>(new global::Game.SaveAddLevel());", source);
-        Assert.Contains("Migrations.Register<global::Game.Settings>(new global::Game.SettingsAddVolume());", source);
+        Assert.Contains("Migrations.Register<global::Game.Save>(_ => new global::Game.SaveAddLevel());", source);
+        Assert.Contains("Migrations.Register<global::Game.Settings>(_ => new global::Game.SettingsAddVolume());", source);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class MigrationGeneratorTests
         Assert.Empty(result.GeneratorDiagnostics);
         Assert.Empty(result.CompilationErrors);
         var source = Assert.Single(result.GeneratedSources);
-        Assert.Contains("Migrations.Register<global::Game.Save>(new global::Game.SaveRenameCoins());", source);
+        Assert.Contains("Migrations.Register<global::Game.Save>(_ => new global::Game.SaveRenameCoins());", source);
         Assert.DoesNotContain("RenameMigration", source);
     }
 
@@ -189,7 +189,44 @@ public sealed class MigrationGeneratorTests
         Assert.Empty(result.GeneratorDiagnostics);
         Assert.Empty(result.CompilationErrors);
         var source = Assert.Single(result.GeneratedSources);
-        Assert.Contains("Migrations.Register<global::Game.Save>(new global::Game.SaveRenameCoins(), new global::Game.SaveRenameGems());", source);
+        Assert.Contains("Migrations.Register<global::Game.Save>(_ => new global::Game.SaveRenameCoins(), _ => new global::Game.SaveRenameGems());", source);
+    }
+
+    [Fact]
+    public void Generate_MigrationWithConstructorParameters_ResolvesThemFromTheServices()
+    {
+        var result = Run(Header + """
+            public interface ICatalog { }
+
+            public sealed class Clock { }
+
+            public sealed class SaveAddGems : IMigration<Save>
+            {
+                public SaveAddGems(ICatalog catalog, Clock clock)
+                {
+                }
+
+                public int FromVersion => 1;
+
+                public void Apply(DataValue root)
+                {
+                }
+            }
+
+            public sealed class SaveAddLevel : IMigration<Save>
+            {
+                public int FromVersion => 2;
+
+                public void Apply(DataValue root)
+                {
+                }
+            }
+            """);
+
+        Assert.Empty(result.GeneratorDiagnostics);
+        Assert.Empty(result.CompilationErrors);
+        var source = Assert.Single(result.GeneratedSources);
+        Assert.Contains("Migrations.Register<global::Game.Save>(services => new global::Game.SaveAddGems(global::GroveGames.Database.Migrations.Resolve<global::Game.SaveAddGems, global::Game.ICatalog>(services), global::GroveGames.Database.Migrations.Resolve<global::Game.SaveAddGems, global::Game.Clock>(services)), _ => new global::Game.SaveAddLevel());", source);
     }
 
     [Fact]
@@ -242,7 +279,8 @@ public sealed class MigrationGeneratorTests
 
     [Theory]
     [InlineData("public sealed class SaveAddLevel<T> : IMigration<T> { public int FromVersion => 1; public void Apply(DataValue root) { } }")]
-    [InlineData("public sealed class SaveAddLevel : IMigration<Save> { public SaveAddLevel(int step) { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
+    [InlineData("public sealed class SaveAddLevel : IMigration<Save> { public SaveAddLevel() { } public SaveAddLevel(int step) { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
+    [InlineData("public sealed class SaveAddLevel : IMigration<Save> { public SaveAddLevel(ref int step) { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
     [InlineData("public sealed class SaveAddLevel : IMigration<Save> { private SaveAddLevel() { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
     [InlineData("public sealed class Outer { private sealed class SaveAddLevel : IMigration<Save> { public int FromVersion => 1; public void Apply(DataValue root) { } } }")]
     public void Generate_MigrationThatCannotBeCreated_ReportsInvalidMigration(string declaration)
@@ -305,7 +343,7 @@ public sealed class MigrationGeneratorTests
 
         Assert.Equal("GGD002", Assert.Single(result.GeneratorDiagnostics).Id);
         var source = Assert.Single(result.GeneratedSources);
-        Assert.Contains("Migrations.Register<global::Game.Settings>(new global::Game.SettingsAddVolume());", source);
+        Assert.Contains("Migrations.Register<global::Game.Settings>(_ => new global::Game.SettingsAddVolume());", source);
         Assert.DoesNotContain("SaveFromTwo", source);
     }
 

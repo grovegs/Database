@@ -9,8 +9,10 @@ public sealed class FileDatabaseTests : IDisposable
 
     static FileDatabaseTests()
     {
-        Migrations.Register<DatabaseSaveV2>(new DatabaseSaveV2RenameCoins());
-        Migrations.Register<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
+        Migrations.Register<DatabaseSaveV2>(_ => new DatabaseSaveV2RenameCoins());
+        Migrations.Register<DatabaseSave>(_ => new DatabaseSaveRenameCoins(), _ => new DatabaseSaveXpToLevel());
+        Migrations.Register<DatabaseMisordered>(_ => new DatabaseMisorderedFromTwo());
+        Migrations.Register<DatabaseWallet>(services => new DatabaseWalletAddGems(Migrations.Resolve<DatabaseWalletAddGems, DatabaseCatalog>(services)));
     }
 
     public FileDatabaseTests()
@@ -68,6 +70,73 @@ public sealed class FileDatabaseTests : IDisposable
         Assert.Equal(0, DatabaseSaveRenameCoins.Applied);
         Assert.Equal(3, save.Level);
         Assert.Equal(9, save.Gems);
+    }
+
+    [Fact]
+    public void GetDocument_MigrationRegisteredForOtherVersion_ThrowsInvalidOperationException()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseWalletV1>("misordered").Set(new DatabaseWalletV1 { Coins = 5 });
+        }
+
+        using var reopened = Open();
+
+        Assert.Throws<InvalidOperationException>(() => reopened.GetDocument<DatabaseMisordered>("misordered"));
+    }
+
+    [Fact]
+    public void GetDocument_MigrationWithService_ReceivesItFromTheServicesOfTheDatabase()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseWalletV1>("wallet").Set(new DatabaseWalletV1 { Coins = 5 });
+        }
+
+        using var reopened = new FileDatabase(_directory, DatabaseProtection.None, null, new TestServices(new DatabaseCatalog { StartingGems = 30 }));
+        var wallet = reopened.GetDocument<DatabaseWallet>("wallet").Value;
+
+        Assert.Equal(5, wallet.Coins);
+        Assert.Equal(30, wallet.Gems);
+    }
+
+    [Fact]
+    public void GetDocument_MigrationWithServiceAndDatabaseWithoutServices_ThrowsInvalidOperationException()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseWalletV1>("wallet").Set(new DatabaseWalletV1 { Coins = 5 });
+        }
+
+        using var reopened = Open();
+
+        Assert.Throws<InvalidOperationException>(() => reopened.GetDocument<DatabaseWallet>("wallet"));
+    }
+
+    [Fact]
+    public void GetDocument_MigrationWithServiceMissingFromServices_ThrowsInvalidOperationException()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseWalletV1>("wallet").Set(new DatabaseWalletV1 { Coins = 5 });
+        }
+
+        using var reopened = new FileDatabase(_directory, DatabaseProtection.None, null, new TestServices(null));
+
+        Assert.Throws<InvalidOperationException>(() => reopened.GetDocument<DatabaseWallet>("wallet"));
+    }
+
+    [Fact]
+    public void GetDocument_CurrentValueOfTypeWithServiceMigration_NeedsNoServices()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseWallet>("wallet").Set(new DatabaseWallet { Coins = 5, Gems = 2 });
+        }
+
+        using var reopened = Open();
+
+        Assert.Equal(2, reopened.GetDocument<DatabaseWallet>("wallet").Value.Gems);
     }
 
     [Fact]
@@ -488,6 +557,21 @@ public sealed class FileDatabaseTests : IDisposable
     {
         return new FileDatabase(_directory);
     }
+
+    private sealed class TestServices : IServiceProvider
+    {
+        private readonly DatabaseCatalog? _catalog;
+
+        public TestServices(DatabaseCatalog? catalog)
+        {
+            _catalog = catalog;
+        }
+
+        public object? GetService(Type serviceType)
+        {
+            return serviceType == typeof(DatabaseCatalog) ? _catalog : null;
+        }
+    }
 }
 
 [Schema]
@@ -555,5 +639,55 @@ public sealed class DatabaseSaveXpToLevel : IMigration<DatabaseSave>
         var save = root.AsObject;
         save["level"] = save.TryGetValue("xp", out var xp) ? xp.AsInt64 / 100 : 0;
         save.Remove("xp");
+    }
+}
+
+[Schema]
+public sealed class DatabaseWalletV1
+{
+    public long Coins;
+}
+
+[Schema]
+public sealed class DatabaseWallet
+{
+    public long Coins;
+    public long Gems;
+}
+
+public sealed class DatabaseCatalog
+{
+    public long StartingGems;
+}
+
+public sealed class DatabaseWalletAddGems : IMigration<DatabaseWallet>
+{
+    private readonly DatabaseCatalog _catalog;
+
+    public DatabaseWalletAddGems(DatabaseCatalog catalog)
+    {
+        _catalog = catalog;
+    }
+
+    public int FromVersion => 1;
+
+    public void Apply(DataValue root)
+    {
+        root.AsObject["gems"] = _catalog.StartingGems;
+    }
+}
+
+[Schema]
+public sealed class DatabaseMisordered
+{
+    public long Coins;
+}
+
+public sealed class DatabaseMisorderedFromTwo : IMigration<DatabaseMisordered>
+{
+    public int FromVersion => 2;
+
+    public void Apply(DataValue root)
+    {
     }
 }

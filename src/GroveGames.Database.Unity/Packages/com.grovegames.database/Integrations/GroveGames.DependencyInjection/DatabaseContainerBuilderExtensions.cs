@@ -16,9 +16,10 @@ namespace GroveGames.Database.Unity
 
         public static IContainerBuilder AddDatabase(this IContainerBuilder builder, Action<IDatabaseBuilder> configure)
         {
-            builder.AddSingleton<IDatabase>(_ =>
+            builder.AddSingleton<IDatabase>(resolver =>
             {
                 var databaseBuilder = new DatabaseBuilder(UnityDatabaseSettings.GetOrCreate());
+                databaseBuilder.SetServices(new ResolverServiceProvider(resolver));
                 configure(databaseBuilder);
                 return databaseBuilder.Build();
             });
