@@ -11,7 +11,6 @@ namespace GroveGames.Database.Unity
 
         private string _folderName;
         private bool _tamperProtection;
-        private IServiceProvider _services;
 
         public DatabaseBuilder(IDatabaseSettings settings)
         {
@@ -45,12 +44,6 @@ namespace GroveGames.Database.Unity
             return this;
         }
 
-        public IDatabaseBuilder SetServices(IServiceProvider services)
-        {
-            _services = services;
-            return this;
-        }
-
         public IDatabase Build()
         {
             var directory = Directory;
@@ -62,7 +55,7 @@ namespace GroveGames.Database.Unity
 
             try
             {
-                var database = new FileDatabase(directory, protection, static (name, exception) => Debug.LogError($"The '{name}' store could not be read, so it was moved aside as a .corrupt copy and opened empty. {exception}"), _services);
+                var database = new FileDatabase(directory, protection, static (name, exception) => Debug.LogError($"The '{name}' store could not be read, so it was moved aside as a .corrupt copy and opened empty. {exception}"));
 
                 if (_tamperProtection && isKeyStored && database.AreExistingStoresSigned)
                 {
@@ -75,7 +68,7 @@ namespace GroveGames.Database.Unity
             {
                 var fallback = Path.Combine(Application.temporaryCachePath, _folderName);
                 Debug.LogError($"The database folder {directory} could not be opened, so this session saves to {fallback}, which is not kept. {exception}");
-                return new FileDatabase(fallback, DatabaseProtection.None, null, _services);
+                return new FileDatabase(fallback, DatabaseProtection.None);
             }
         }
 

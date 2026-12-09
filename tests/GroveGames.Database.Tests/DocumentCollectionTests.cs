@@ -8,8 +8,8 @@ public sealed class DocumentCollectionTests : IDisposable
 
     static DocumentCollectionTests()
     {
-        Migrations.Register<CollectionProfile>(_ => new CollectionProfileRenameName());
-        Migrations.Register<CollectionRank>(_ => new CollectionRankAddScore());
+        Migrations.Register<CollectionProfile>(new CollectionProfileRenameName());
+        Migrations.Register<CollectionRank>(new CollectionRankAddScore());
     }
 
     public DocumentCollectionTests()

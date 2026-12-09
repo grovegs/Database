@@ -37,13 +37,6 @@ internal static class MigrationParser
         }
 
         var target = migration.TypeArguments[0];
-        var constructor = GetConstructor(type);
-        var services = new string[constructor?.Parameters.Length ?? 0];
-
-        for (var i = 0; i < services.Length; i++)
-        {
-            services[i] = constructor!.Parameters[i].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        }
 
         return new MigrationModel(
             type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -51,8 +44,7 @@ internal static class MigrationParser
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             target.ToDisplayString(),
             GetFromVersion(context, cancellationToken),
-            !type.IsGenericType && IsAccessible(type) && constructor != null,
-            new EquatableArray<string>(services),
+            !type.IsGenericType && IsAccessible(type) && HasParameterlessConstructor(type),
             target.TypeKind == TypeKind.TypeParameter || SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, context.SemanticModel.Compilation.Assembly),
             LocationInfo.From(type.Locations.FirstOrDefault()));
     }
@@ -103,47 +95,16 @@ internal static class MigrationParser
         return true;
     }
 
-    private static IMethodSymbol? GetConstructor(INamedTypeSymbol type)
+    private static bool HasParameterlessConstructor(INamedTypeSymbol type)
     {
-        IMethodSymbol? declared = null;
-        IMethodSymbol? implicitlyDeclared = null;
-        var declaredCount = 0;
-
         foreach (var constructor in type.InstanceConstructors)
         {
-            if (constructor.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+            if (constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal)
             {
-                continue;
-            }
-
-            if (constructor.IsImplicitlyDeclared)
-            {
-                implicitlyDeclared = constructor;
-                continue;
-            }
-
-            declared = constructor;
-            declaredCount++;
-        }
-
-        if (declaredCount == 0)
-        {
-            return implicitlyDeclared;
-        }
-
-        if (declaredCount > 1)
-        {
-            return null;
-        }
-
-        foreach (var parameter in declared!.Parameters)
-        {
-            if (parameter.RefKind != RefKind.None)
-            {
-                return null;
+                return true;
             }
         }
 
-        return declared;
+        return false;
     }
 }

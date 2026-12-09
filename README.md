@@ -83,40 +83,15 @@ That is all: the source generator in this package finds every `IMigration<T>` in
 
 - **Version:** a type's version is its number of migrations plus one, so a type without migrations is version 1. There is no version to declare.
 - **Order:** the migrations of a type run from version 1 with none missing or repeated, and `FromVersion` returns a constant. A migration is never removed once a build with it has shipped.
-- **Where:** a migration is a public or internal class or struct with one public or internal constructor, in the assembly that declares its type. An abstract class is not registered, so migrations can share a base class; each class derived from it declares its own `FromVersion`.
+- **Where:** a migration is a public or internal class or struct with a parameterless constructor, in the assembly that declares its type. An abstract class is not registered, so migrations can share a base class; each class derived from it declares its own `FromVersion`.
 - **Scope:** migrations belong to the type, so every store of `T` in every database of the process uses them. They apply to the stored type itself, not to a type used as one of its members; a change inside a member is migrated by the type that contains it.
 - **Newer data:** a value written with more migrations than this build has throws `FormatException` when its store is opened.
-
-A migration that needs a service takes it in its constructor:
-
-```csharp
-public sealed class WalletAddGems : IMigration<Wallet>
-{
-    private readonly ICurrencyCatalog _catalog;
-
-    public WalletAddGems(ICurrencyCatalog catalog)
-    {
-        _catalog = catalog;
-    }
-
-    public int FromVersion => 2;
-
-    public void Apply(DataValue root)
-    {
-        root.AsObject["gems"] = _catalog.GetStartingAmount("gems");
-    }
-}
-```
-
-- **Services** come from the `IServiceProvider` given to the database: the last argument of the `FileDatabase` constructor, `SetServices` on the Unity builder, or the container that `AddDatabase` is registered in. A database has one set of services for its lifetime.
-- **When:** a migration is created the first time an older value needs it, so a database without services still opens values that are current. If the service is missing then, opening the store throws `InvalidOperationException`.
-- **Ready on creation:** the store is usually opened from a constructor, so the service must answer without having been initialized first.
 
 The generator reports what it cannot register:
 
 | Diagnostic | Meaning                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| `GGD001`   | A migration is generic, not public or internal, or does not have exactly one public or internal constructor        |
+| `GGD001`   | A migration is generic, not public or internal, or has no parameterless constructor                                |
 | `GGD002`   | The migrations of a type do not run from version 1 without a gap or a repeat, or a `FromVersion` is not a constant |
 | `GGD003`   | A migration is for a type declared in another assembly                                                             |
 
@@ -220,7 +195,7 @@ With [GroveGames.DependencyInjection](https://github.com/grovegs/DependencyInjec
 builder.AddDatabase();
 ```
 
-It registers `IDatabase` and saves automatically for as long as the container lives, and disposing the container disposes the database. A migration with constructor parameters gets them from this container and its parents, not from a child container such as a scene's.
+It registers `IDatabase` and saves automatically for as long as the container lives, and disposing the container disposes the database.
 
 ## Godot
 

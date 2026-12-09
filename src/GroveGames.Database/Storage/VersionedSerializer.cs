@@ -12,18 +12,14 @@ internal sealed class VersionedSerializer<T>
     private const int WidePrefixLength = 6;
 
     private readonly MessagePackSerializer _serializer;
-    private readonly Func<IServiceProvider?, IMigration<T>>[] _factories;
-    private readonly IServiceProvider? _services;
-    private readonly IMigration<T>?[] _migrations;
+    private readonly IMigration<T>[] _migrations;
     private readonly int _version;
 
-    public VersionedSerializer(MessagePackSerializer serializer, Func<IServiceProvider?, IMigration<T>>[] factories, IServiceProvider? services)
+    public VersionedSerializer(MessagePackSerializer serializer, IMigration<T>[] migrations)
     {
         _serializer = serializer;
-        _factories = factories;
-        _services = services;
-        _migrations = new IMigration<T>?[factories.Length];
-        _version = factories.Length + 1;
+        _migrations = migrations;
+        _version = migrations.Length + 1;
     }
 
     public void Write(T value, ByteBuffer output)
@@ -66,32 +62,12 @@ internal sealed class VersionedSerializer<T>
 
         for (var version = stored; version < _version; version++)
         {
-            CreateOrGetMigration(version - 1).Apply(root);
+            _migrations[version - 1].Apply(root);
         }
 
         var migrated = new ByteBuffer();
         _serializer.Serialize(root, migrated);
         return _serializer.Deserialize<T>(migrated.WrittenMemory);
-    }
-
-    private IMigration<T> CreateOrGetMigration(int index)
-    {
-        var migration = _migrations[index];
-
-        if (migration is not null)
-        {
-            return migration;
-        }
-
-        migration = _factories[index](_services);
-
-        if (migration is null || migration.FromVersion != index + 1)
-        {
-            throw new InvalidOperationException($"The migration of {typeof(T).Name} registered for v{index + 1} is {(migration is null ? "missing" : $"{migration.GetType().Name}, which is from v{migration.FromVersion}")}.");
-        }
-
-        _migrations[index] = migration;
-        return migration;
     }
 
     private static int ReadVersion(ReadOnlySpan<byte> payload, out int prefixLength)

@@ -9,79 +9,63 @@ public static class Migrations
     private static bool s_moduleInitializersUnsupported;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void Register<T>(params Func<IServiceProvider?, IMigration<T>>[] factories)
+    public static void Register<T>(params IMigration<T>[] migrations)
     {
-        ArgumentNullException.ThrowIfNull(factories);
+        ArgumentNullException.ThrowIfNull(migrations);
 
-        for (var i = 0; i < factories.Length; i++)
+        for (var i = 0; i < migrations.Length; i++)
         {
-            if (factories[i] is null)
+            if (migrations[i] is null || migrations[i].FromVersion != i + 1)
             {
-                throw new ArgumentException($"The migration of {typeof(T).Name} from v{i + 1} is missing.", nameof(factories));
+                throw new ArgumentException($"The migrations of {typeof(T).Name} must be in order from v1 with none missing, but the one at index {i} is not from v{i + 1}.", nameof(migrations));
             }
         }
 
         lock (s_lock)
         {
-            var existing = MigrationCache<T>.Factories;
+            var existing = MigrationCache<T>.Migrations;
 
             if (existing is null)
             {
-                Volatile.Write(ref MigrationCache<T>.Factories, factories.AsSpan().ToArray());
+                Volatile.Write(ref MigrationCache<T>.Migrations, migrations.AsSpan().ToArray());
                 return;
             }
 
-            if (!AreSame(existing, factories))
+            if (!AreSameTypes(existing, migrations))
             {
                 throw new InvalidOperationException($"{typeof(T).Name} already has other migrations, or a store of it was opened before its migrations were registered.");
             }
         }
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static TService Resolve<TMigration, TService>(IServiceProvider? services)
+    internal static IMigration<T>[] Get<T>()
     {
-        if (services is null)
+        var migrations = Volatile.Read(ref MigrationCache<T>.Migrations);
+
+        if (migrations is not null)
         {
-            throw new InvalidOperationException($"{typeof(TMigration).Name} needs {typeof(TService).Name}, but the database was created without services.");
-        }
-
-        if (services.GetService(typeof(TService)) is not TService service)
-        {
-            throw new InvalidOperationException($"{typeof(TMigration).Name} needs {typeof(TService).Name}, but the services of the database do not have it.");
-        }
-
-        return service;
-    }
-
-    internal static Func<IServiceProvider?, IMigration<T>>[] Get<T>()
-    {
-        var factories = Volatile.Read(ref MigrationCache<T>.Factories);
-
-        if (factories is not null)
-        {
-            return factories;
+            return migrations;
         }
 
         RunModuleInitializer(typeof(T));
 
         lock (s_lock)
         {
-            MigrationCache<T>.Factories ??= [];
-            return MigrationCache<T>.Factories;
+            MigrationCache<T>.Migrations ??= [];
+            return MigrationCache<T>.Migrations;
         }
     }
 
-    private static bool AreSame<T>(Func<IServiceProvider?, IMigration<T>>[] existing, Func<IServiceProvider?, IMigration<T>>[] factories)
+    private static bool AreSameTypes<T>(IMigration<T>[] existing, IMigration<T>[] migrations)
     {
-        if (existing.Length != factories.Length)
+        if (existing.Length != migrations.Length)
         {
             return false;
         }
 
         for (var i = 0; i < existing.Length; i++)
         {
-            if (!existing[i].Equals(factories[i]))
+            if (existing[i].GetType() != migrations[i].GetType())
             {
                 return false;
             }
