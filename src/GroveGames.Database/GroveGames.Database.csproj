@@ -23,7 +23,7 @@
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="GroveGames.Serialization" Version="0.4.0" />
+    <PackageReference Include="GroveGames.Serialization" Version="0.6.0" />
     <ProjectReference Include="..\GroveGames.Database.Generator\GroveGames.Database.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="..\GroveGames.Database.Generator\bin\$(Configuration)\netstandard2.0\GroveGames.Database.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
