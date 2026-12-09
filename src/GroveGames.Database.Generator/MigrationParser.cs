@@ -44,7 +44,7 @@ internal static class MigrationParser
             }
         }
 
-        if (migration == null)
+        if (migration == null || type.IsAbstract)
         {
             return null;
         }
@@ -57,7 +57,7 @@ internal static class MigrationParser
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             target.ToDisplayString(),
             GetFromVersion(context, cancellationToken),
-            !type.IsAbstract && !type.IsGenericType && IsAccessible(type) && HasParameterlessConstructor(type),
+            !type.IsGenericType && IsAccessible(type) && HasParameterlessConstructor(type),
             target.TypeKind == TypeKind.TypeParameter || SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, context.SemanticModel.Compilation.Assembly),
             LocationInfo.From(type.Locations.FirstOrDefault()));
     }

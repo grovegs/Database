@@ -83,7 +83,7 @@ That is all: the source generator in this package finds every `IMigration<T>` in
 
 - **Version:** a type's version is its number of migrations plus one, so a type without migrations is version 1. There is no version to declare.
 - **Order:** the migrations of a type run from version 1 with none missing or repeated, and `FromVersion` returns a constant. A migration is never removed once a build with it has shipped.
-- **Where:** a migration is a public or internal class or struct with a parameterless constructor, in the assembly that declares its type.
+- **Where:** a migration is a public or internal class or struct with a parameterless constructor, in the assembly that declares its type. An abstract class is not registered, so migrations can share a base class; each class derived from it declares its own `FromVersion`.
 - **Scope:** migrations belong to the type, so every store of `T` in every database of the process uses them. They apply to the stored type itself, not to a type used as one of its members; a change inside a member is migrated by the type that contains it.
 - **Newer data:** a value written with more migrations than this build has throws `FormatException` when its store is opened.
 
@@ -91,7 +91,7 @@ The generator reports what it cannot register:
 
 | Diagnostic | Meaning                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| `GGD001`   | A migration is abstract, generic, not public or internal, or has no parameterless constructor                      |
+| `GGD001`   | A migration is generic, not public or internal, or has no parameterless constructor                                |
 | `GGD002`   | The migrations of a type do not run from version 1 without a gap or a repeat, or a `FromVersion` is not a constant |
 | `GGD003`   | A migration is for a type declared in another assembly                                                             |
 

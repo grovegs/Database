@@ -137,6 +137,32 @@ public sealed class MigrationGeneratorTests
     }
 
     [Fact]
+    public void Generate_AbstractMigration_RegistersOnlyTheClassesDerivedFromIt()
+    {
+        var result = Run(Header + """
+            public abstract class RenameMigration<T> : IMigration<T>
+            {
+                public abstract int FromVersion { get; }
+
+                public void Apply(DataValue root)
+                {
+                }
+            }
+
+            public sealed class SaveRenameCoins : RenameMigration<Save>
+            {
+                public override int FromVersion => 1;
+            }
+            """);
+
+        Assert.Empty(result.GeneratorDiagnostics);
+        Assert.Empty(result.CompilationErrors);
+        var source = Assert.Single(result.GeneratedSources);
+        Assert.Contains("Migrations.Register<global::Game.Save>(new global::Game.SaveRenameCoins());", source);
+        Assert.DoesNotContain("RenameMigration", source);
+    }
+
+    [Fact]
     public void Generate_NoMigrations_EmitsNothing()
     {
         var result = Run("""
@@ -185,7 +211,6 @@ public sealed class MigrationGeneratorTests
     }
 
     [Theory]
-    [InlineData("public abstract class SaveAddLevel : IMigration<Save> { public int FromVersion => 1; public void Apply(DataValue root) { } }")]
     [InlineData("public sealed class SaveAddLevel<T> : IMigration<T> { public int FromVersion => 1; public void Apply(DataValue root) { } }")]
     [InlineData("public sealed class SaveAddLevel : IMigration<Save> { public SaveAddLevel(int step) { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
     [InlineData("public sealed class SaveAddLevel : IMigration<Save> { private SaveAddLevel() { } public int FromVersion => 1; public void Apply(DataValue root) { } }")]
