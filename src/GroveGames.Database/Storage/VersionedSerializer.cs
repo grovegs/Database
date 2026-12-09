@@ -14,12 +14,14 @@ internal sealed class VersionedSerializer<T>
     private readonly MessagePackSerializer _serializer;
     private readonly IMigration<T>[] _migrations;
     private readonly int _version;
+    private ByteBuffer? _migrated;
 
     public VersionedSerializer(MessagePackSerializer serializer, IMigration<T>[] migrations)
     {
         _serializer = serializer;
         _migrations = migrations;
         _version = migrations.Length + 1;
+        _migrated = null;
     }
 
     public void Write(T value, ByteBuffer output)
@@ -65,9 +67,10 @@ internal sealed class VersionedSerializer<T>
             _migrations[version - 1].Apply(root);
         }
 
-        var migrated = new ByteBuffer();
-        _serializer.Serialize(root, migrated);
-        return _serializer.Deserialize<T>(migrated.WrittenMemory);
+        _migrated ??= new ByteBuffer();
+        _migrated.Reset();
+        _serializer.Serialize(root, _migrated);
+        return _serializer.Deserialize<T>(_migrated.WrittenMemory);
     }
 
     private static int ReadVersion(ReadOnlySpan<byte> payload, out int prefixLength)
