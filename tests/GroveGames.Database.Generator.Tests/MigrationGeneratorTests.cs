@@ -45,7 +45,7 @@ public sealed class MigrationGeneratorTests
         namespace Game
         {
             using GroveGames.Database;
-            using DataValue = GroveGames.Serialization.DataValue;
+            using GroveGames.Serialization;
 
             public sealed class Save
             {
@@ -90,7 +90,7 @@ public sealed class MigrationGeneratorTests
     {
         var result = Run("""
             using GroveGames.Database;
-            using DataValue = GroveGames.Serialization.DataValue;
+            using GroveGames.Serialization;
 
             namespace Game;
 
@@ -311,7 +311,7 @@ public sealed class MigrationGeneratorTests
 
     private const string Header = """
         using GroveGames.Database;
-        using DataValue = GroveGames.Serialization.DataValue;
+        using GroveGames.Serialization;
 
         namespace Game;
 
