@@ -14,7 +14,7 @@ Fast, crash-safe local document database for games on .NET, Unity and Godot, bui
 - **Writes in microseconds**: Every change reaches the operating system before the call returns, in about 1.5 µs with no allocation, so you can write several times per frame.
 - **Crash safe**: A change survives the app crashing or being killed as soon as the call returns. A torn or corrupt last entry is detected by its checksum and discarded on the next open, so a save never loads half written.
 - **Documents and collections**: Single values such as settings, and keyed collections such as players or inventory, like documents and collections in MongoDB.
-- **Versioned migrations**: Records are stored with GroveGames.Serialization, so older records are migrated when they are loaded.
+- **Versioned migrations**: Each value is stored with the version of its type, and older values are migrated when their store is opened.
 - **Simple storage**: One append-only file per document or collection, compacted when it is opened.
 
 ## .NET
@@ -63,6 +63,38 @@ database.Save();
 - **`Set(null)`** stores a new `T`, the same value a reopen would give.
 - **Not thread-safe:** use a database from one thread.
 
+### Migrations
+
+When a change to a stored type would make existing values unreadable, write a migration for it instead of changing the values by hand. A migration upgrades a value from one version to the next by field name:
+
+```csharp
+public sealed class PlayerRenameCoins : IMigration<Player>
+{
+    public int FromVersion => 1;
+
+    public void Apply(DataValue root)
+    {
+        root.AsObject.Rename("coins", "gold");
+    }
+}
+```
+
+That is all: the source generator in this package finds every `IMigration<T>` in the assembly and registers it when the assembly loads, so there is nothing to call. An older value is migrated when its store is opened.
+
+- **Version:** a type's version is its number of migrations plus one, so a type without migrations is version 1. There is no version to declare.
+- **Order:** the migrations of a type run from version 1 with none missing or repeated, and `FromVersion` returns a constant. A migration is never removed once a build with it has shipped.
+- **Where:** a migration is a public or internal class or struct with a parameterless constructor, in the assembly that declares its type. An abstract class is not registered, so migrations can share a base class; each class derived from it declares its own `FromVersion`.
+- **Scope:** migrations belong to the type, so every store of `T` in every database of the process uses them. They apply to the stored type itself, not to a type used as one of its members; a change inside a member is migrated by the type that contains it.
+- **Newer data:** a value written with more migrations than this build has throws `FormatException` when its store is opened.
+
+The generator reports what it cannot register:
+
+| Diagnostic | Meaning                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GGD001`   | A migration is generic, not public or internal, or has no parameterless constructor                                |
+| `GGD002`   | The migrations of a type do not run from version 1 without a gap or a repeat, or a `FromVersion` is not a constant |
+| `GGD003`   | A migration is for a type declared in another assembly                                                             |
+
 ### Durability
 
 | Event                                           | What is kept                                                                      |
@@ -94,7 +126,7 @@ Without it, the database uses `DatabaseProtection.None`.
 
 Each document or collection is one file, `{name}.db`, in the database directory:
 
-- **Format:** an 8-byte header, then one entry per change: `[length][kind][payload][CRC32]`. The payload holds the key and the value in MessagePack.
+- **Format:** an 8-byte header, then one entry per change: `[length][kind][payload][CRC32]`. The payload holds the key, the version of the value when it is above 1, and the value in MessagePack.
 - **Opening:** a file is read once, keeping the latest value for each key, and everything is held in memory.
 - **Compaction:** if most of a file is overwritten or removed entries, it is rewritten into a temporary file, synced, and swapped in atomically. If compaction fails, the store keeps writing to its file and the next save tries again. A leftover temporary file from an interrupted compaction is removed on the next open.
 - **Migrations:** values written by an older version of a type are migrated when the file is opened, and the file is then rewritten the same way with the migrated values, so each value is migrated only once.

@@ -6,6 +6,12 @@ public sealed class DocumentCollectionTests : IDisposable
 {
     private readonly string _directory;
 
+    static DocumentCollectionTests()
+    {
+        Migrations.Register<CollectionProfile>(new CollectionProfileRenameName());
+        Migrations.Register<CollectionRank>(new CollectionRankAddScore());
+    }
+
     public DocumentCollectionTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -304,7 +310,7 @@ public sealed class CollectionPlayer
     public long Gold;
 }
 
-[Schema(version: 2)]
+[Schema]
 public sealed class CollectionProfile
 {
     public int Id;
@@ -327,7 +333,7 @@ public sealed class CollectionTagged
     public string? Tag;
 }
 
-[Schema(version: 2)]
+[Schema]
 public sealed class CollectionRank
 {
     public int Id;

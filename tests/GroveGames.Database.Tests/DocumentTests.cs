@@ -6,6 +6,11 @@ public sealed class DocumentTests : IDisposable
 {
     private readonly string _directory;
 
+    static DocumentTests()
+    {
+        Migrations.Register<DocumentAudio>(new DocumentAudioRenameVolume());
+    }
+
     public DocumentTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -159,7 +164,7 @@ public sealed class DocumentSettings
     public string? Language;
 }
 
-[Schema(version: 2)]
+[Schema]
 public sealed class DocumentAudio
 {
     public float Master;

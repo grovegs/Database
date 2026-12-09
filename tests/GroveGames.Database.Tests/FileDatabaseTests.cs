@@ -7,6 +7,12 @@ public sealed class FileDatabaseTests : IDisposable
 {
     private readonly string _directory;
 
+    static FileDatabaseTests()
+    {
+        Migrations.Register<DatabaseSaveV2>(new DatabaseSaveV2RenameCoins());
+        Migrations.Register<DatabaseSave>(new DatabaseSaveRenameCoins(), new DatabaseSaveXpToLevel());
+    }
+
     public FileDatabaseTests()
     {
         _directory = Path.Combine(Path.GetTempPath(), "GroveGames.Database.Tests", Guid.NewGuid().ToString("N"));
@@ -29,6 +35,65 @@ public sealed class FileDatabaseTests : IDisposable
         var second = database.GetDocumentCollection<int, DatabaseItem>("items", item => item.Id);
 
         Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void GetDocument_ValueTwoVersionsBehind_AppliesEveryMigrationInOrder()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseSaveV1>("save").Set(new DatabaseSaveV1 { Xp = 250, Coins = 7 });
+        }
+
+        using var reopened = Open();
+        var save = reopened.GetDocument<DatabaseSave>("save").Value;
+
+        Assert.Equal(2, save.Level);
+        Assert.Equal(7, save.Gems);
+    }
+
+    [Fact]
+    public void GetDocument_ValueOneVersionBehind_AppliesOnlyLaterMigrations()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseSaveV2>("save").Set(new DatabaseSaveV2 { Xp = 300, Gems = 9 });
+        }
+
+        DatabaseSaveRenameCoins.Applied = 0;
+
+        using var reopened = Open();
+        var save = reopened.GetDocument<DatabaseSave>("save").Value;
+
+        Assert.Equal(0, DatabaseSaveRenameCoins.Applied);
+        Assert.Equal(3, save.Level);
+        Assert.Equal(9, save.Gems);
+    }
+
+    [Fact]
+    public void GetDocument_ValueFromNewerVersion_ThrowsFormatException()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseSave>("save").Set(new DatabaseSave { Level = 4 });
+        }
+
+        using var reopened = Open();
+
+        Assert.Throws<FormatException>(() => reopened.GetDocument<DatabaseSaveV2>("save"));
+    }
+
+    [Fact]
+    public void GetDocumentCollection_ValueFromNewerVersion_ThrowsFormatException()
+    {
+        using (var database = Open())
+        {
+            database.GetDocumentCollection<int, DatabaseSave>("saves", save => save.Level).Upsert(new DatabaseSave { Level = 4 });
+        }
+
+        using var reopened = Open();
+
+        Assert.Throws<FormatException>(() => reopened.GetDocumentCollection<int, DatabaseSaveV2>("saves", save => save.Xp));
     }
 
     [Fact]
@@ -435,4 +500,60 @@ public sealed class DatabaseItem
 public sealed class DatabaseNamed
 {
     public string Name = string.Empty;
+}
+
+[Schema]
+public sealed class DatabaseSaveV1
+{
+    public int Xp;
+    public long Coins;
+}
+
+[Schema]
+public sealed class DatabaseSaveV2
+{
+    public int Xp;
+    public long Gems;
+}
+
+[Schema]
+public sealed class DatabaseSave
+{
+    public int Level;
+    public long Gems;
+}
+
+public sealed class DatabaseSaveV2RenameCoins : IMigration<DatabaseSaveV2>
+{
+    public int FromVersion => 1;
+
+    public void Apply(DataValue root)
+    {
+        root.AsObject.Rename("coins", "gems");
+    }
+}
+
+public sealed class DatabaseSaveRenameCoins : IMigration<DatabaseSave>
+{
+    public static int Applied;
+
+    public int FromVersion => 1;
+
+    public void Apply(DataValue root)
+    {
+        Applied++;
+        root.AsObject.Rename("coins", "gems");
+    }
+}
+
+public sealed class DatabaseSaveXpToLevel : IMigration<DatabaseSave>
+{
+    public int FromVersion => 2;
+
+    public void Apply(DataValue root)
+    {
+        var save = root.AsObject;
+        save["level"] = save.TryGetValue("xp", out var xp) ? xp.AsInt64 / 100 : 0;
+        save.Remove("xp");
+    }
 }

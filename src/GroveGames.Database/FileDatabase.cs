@@ -72,13 +72,13 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
 
     public IDocument<T> GetDocument<T>(string name) where T : new()
     {
-        return GetStore(name, _serializer, static (path, signer, serializer) => new Document<T>(path, serializer, signer));
+        return GetStore(name, _serializer, static (path, signer, serializer) => new Document<T>(path, new VersionedSerializer<T>(serializer, Migrations.Get<T>()), signer));
     }
 
     public IDocumentCollection<TKey, T> GetDocumentCollection<TKey, T>(string name, Func<T, TKey> keySelector) where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(keySelector);
-        return GetStore(name, (_serializer, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, state._serializer, state.keySelector, signer));
+        return GetStore(name, (_serializer, keySelector), static (path, signer, state) => new DocumentCollection<TKey, T>(path, new VersionedSerializer<T>(state._serializer, Migrations.Get<T>()), state.keySelector, signer));
     }
 
     public bool IsCollection(string name)
