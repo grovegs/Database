@@ -2,11 +2,13 @@ using System;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace GroveGames.Database.Unity.Editor.Tests
 {
+    [NoAutoStaticsCleanup]
     public sealed class DatabaseAutoSaveTests
     {
         private static readonly MethodInfo s_invokeFocusChanged = typeof(Application).GetMethod("InvokeFocusChanged", BindingFlags.NonPublic | BindingFlags.Static)!;

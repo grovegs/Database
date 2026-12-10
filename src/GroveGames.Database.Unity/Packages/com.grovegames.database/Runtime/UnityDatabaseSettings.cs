@@ -1,7 +1,9 @@
-﻿using UnityEngine;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 
 namespace GroveGames.Database.Unity
 {
+    [NoAutoStaticsCleanup]
     public sealed class UnityDatabaseSettings : ScriptableObject, IDatabaseSettings
     {
         public const string ConfigName = "com.grovegames.database.settings";

@@ -5,9 +5,11 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using GroveGames.Serialization;
+using Unity.Scripting.LifecycleManagement;
 
 namespace GroveGames.Database.Unity
 {
+    [NoAutoStaticsCleanup]
     public sealed class DatabaseValueNode
     {
         private const int MaxItems = 200;
