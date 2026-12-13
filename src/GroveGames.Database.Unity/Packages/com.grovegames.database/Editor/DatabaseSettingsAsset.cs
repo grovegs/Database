@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEngine;
 
 namespace GroveGames.Database.Unity.Editor
@@ -32,6 +33,29 @@ namespace GroveGames.Database.Unity.Editor
             return settings;
         }
 
+        public static UnityDatabaseSettings? GetOverride(BuildProfile profile)
+        {
+            return profile.GetComponent<UnityDatabaseSettings>();
+        }
+
+        public static UnityDatabaseSettings AddOverride(BuildProfile profile)
+        {
+            var settings = profile.CreateComponent<UnityDatabaseSettings>();
+            EditorUtility.CopySerialized(GetOrCreate(), settings);
+            settings.name = nameof(UnityDatabaseSettings);
+            EditorUtility.SetDirty(settings);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssetIfDirty(profile);
+            return settings;
+        }
+
+        public static void RemoveOverride(BuildProfile profile)
+        {
+            profile.RemoveComponent<UnityDatabaseSettings>();
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssetIfDirty(profile);
+        }
+
         private static UnityDatabaseSettings LoadOrCreate()
         {
             CreateFolder();
@@ -53,7 +77,7 @@ namespace GroveGames.Database.Unity.Editor
             return AssetDatabase.LoadAssetAtPath<UnityDatabaseSettings>(AssetPath);
         }
 
-        private static void Preload(UnityDatabaseSettings settings)
+        public static void Preload(UnityDatabaseSettings settings)
         {
             var preloaded = PlayerSettings.GetPreloadedAssets();
             var assets = new List<Object>(preloaded.Length + 1);

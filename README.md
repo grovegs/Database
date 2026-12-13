@@ -153,6 +153,14 @@ If stored types have Unity members such as `Vector3` or `Color`, also install [`
 
 `Project Settings > GroveGames > Database` sets the folder name, `Database` by default. It must be a single folder name; an empty or nested name falls back to `Database`. The database is stored in `Application.persistentDataPath` under that folder. The settings are kept in `Assets/Settings/GroveGames/DatabaseSettings.asset` and registered as a preloaded asset in Player Settings, so every build profile ships them. An asset left in the old `Assets/Settings/Resources/GroveGames/` folder is moved there automatically.
 
+### Settings per build profile
+
+A build profile can carry its own copy of the settings, for example tamper protection on for production builds only. Under Project Settings > GroveGames > Database, the Build Profile Overrides section lists the project's build profiles: add an override to a profile and edit its values there.
+
+- A build made with a profile uses that profile's override. A profile without one uses the settings above.
+- In the editor, the active profile's override is used.
+- The override is stored inside the build profile asset.
+
 ### Tamper Protection in Unity
 
 Turn on **Tamper Protection** in `Project Settings > GroveGames > Database`, or call `SetTamperProtection(true)` on the builder. Nothing else is needed: on first use the package creates a random 32-byte key for the install and keeps it in SecureStorage, the Keychain on iOS and the Keystore on Android.

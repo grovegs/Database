@@ -21,6 +21,13 @@ namespace GroveGames.Database.Unity
         public static UnityDatabaseSettings GetOrCreate()
         {
 #if UNITY_EDITOR
+            var profileSettings = UnityEditor.Build.Profile.BuildProfile.GetActiveComponent<UnityDatabaseSettings>();
+
+            if (profileSettings != null)
+            {
+                return profileSettings;
+            }
+
             if (UnityEditor.EditorBuildSettings.TryGetConfigObject(ConfigName, out UnityDatabaseSettings settings) && settings != null)
             {
                 return settings;
