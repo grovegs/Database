@@ -73,12 +73,10 @@
       "dependencies": {}
     },
     "com.unity.ide.rider": {
-      "version": "3.0.38",
+      "version": "3.1.2",
       "depth": 0,
       "source": "registry",
-      "dependencies": {
-        "com.unity.ext.nunit": "1.0.6"
-      },
+      "dependencies": {},
       "url": "https://packages.unity.com"
     },
     "com.unity.ide.visualstudio": {
@@ -109,12 +107,12 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.purchasing": {
-      "version": "5.5.1",
+      "version": "5.6.2",
       "depth": 0,
       "source": "registry",
       "dependencies": {
         "com.unity.ugui": "1.0.0",
-        "com.unity.services.core": "1.19.0",
+        "com.unity.services.core": "1.19.1",
         "com.unity.modules.androidjni": "1.0.0",
         "com.unity.services.deployment": "1.7.2",
         "com.unity.modules.jsonserialize": "1.0.0",
