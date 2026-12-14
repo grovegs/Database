@@ -1,7 +1,6 @@
 ﻿namespace GroveGames.Database;
 
-public interface IDocument<T>
+public interface IDocument<T> : IReadOnlyDocument<T>
 {
-    public T Value { get; }
     public void Set(T value);
 }
