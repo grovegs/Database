@@ -22,8 +22,8 @@ dotnet pack -c Release
 - Interface-first design for public APIs
 - Use readonly for fields that don't change after construction
 - Use ArgumentNullException.ThrowIfNull(), ArgumentOutOfRangeException.ThrowIfGreaterThan(), and ObjectDisposedException.ThrowIf() for validation
-- For thread-safe classes: use volatile int _disposed with Interlocked for disposal
-- For single-threaded classes: use bool _disposed
+- For thread-safe classes: use volatile int \_disposed with Interlocked for disposal
+- For single-threaded classes: use bool \_disposed
 - Create separate concurrent implementations when thread safety is needed (e.g., ObjectPool vs ConcurrentObjectPool)
 - Only use volatile and Interlocked when concurrent access is required
 
@@ -114,7 +114,7 @@ Settled decisions. Ask before changing any of them.
 - **Compaction.** On open, when more than 16 entries are dead and dead entries outnumber live ones, live entries are copied into `.tmp` (byte for byte, with a new chained tag when protected), synced, and swapped in with `File.Replace`; `Save()` syncs the file first, then compacts the same way from memory, so a failing compaction never leaves changes unsynced. The same rewrite runs when a live value's stored version is older than its type's version, re-serializing only those values, so each value is migrated once. All of it goes through `StoreFile.Rewrite`, which never leaves a half-written rewrite behind: if writing fails, later writes still go to the store file, and if the swap fails, the store file is reopened.
 - **Versions and migrations belong to Database.** GroveGames.Serialization has no notion of either. A type's version is its number of migrations plus one. `VersionedSerializer<T>` writes it in front of each MessagePack value when it is above 1 (`D4 56 vv`, or `D6 56` and four big-endian bytes above 255), inside the entry payload, so it is covered by the CRC and the tamper tag and cannot be changed apart from its value. An older value is read into a `DataValue`, migrated step by step, written back to MessagePack and read as `T`; a newer value throws `FormatException`. Migrations are kept per type in the static `Migrations` registry, in order from v1 with none missing; a store takes them when it opens and looks nothing up afterwards. `GroveGames.Database.Generator` (a separate generator from the Serialization one, packed into the NuGet package under `analyzers/dotnet/cs`) emits one `{Assembly}MigrationRegistration` per assembly that calls `Migrations.Register<T>` from `RuntimeInitializeOnLoadMethod` in Unity and from a module initializer elsewhere; when a store of a type with nothing registered opens, `Migrations` runs the module initializer of that type's assembly once. `Migrations.Register` is public only for the generated code. The generator leaves the `ModuleInitializerAttribute` polyfill and `[assembly: AlwaysLinkAssembly]` to the Serialization generator when the assembly has a `[Schema]` or `[Formatter]` type, because that generator emits them then and a second copy would not compile.
 - **Keys** are `int`, `long`, `string` or `Guid`, encoded by internal key codecs.
-- **Names.** `IDatabase`, `IDocument<T>`, `IDocumentCollection<TKey, T>`, `GetDocument`, `GetDocumentCollection`. The implementation is `FileDatabase`, because a type named `Database` would clash with the `GroveGames.Database` namespace.
+- **Names.** `IDatabase`, `IDocument<T>`, `IDocumentCollection<TKey, T>`, their read-only bases `IReadOnlyDocument<T>` and `IReadOnlyDocumentCollection<TKey, T>`, `GetDocument`, `GetDocumentCollection`. The implementation is `FileDatabase`, because a type named `Database` would clash with the `GroveGames.Database` namespace.
 - **Not thread-safe.** Each database is used from one thread.
 
 ## Agent Skills

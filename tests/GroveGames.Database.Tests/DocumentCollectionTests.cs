@@ -26,6 +26,20 @@ public sealed class DocumentCollectionTests : IDisposable
     }
 
     [Fact]
+    public void Upsert_ReadThroughTheReadOnlyCollection_ShowsTheChange()
+    {
+        using var database = Open();
+        var players = Players(database);
+        IReadOnlyDocumentCollection<int, CollectionPlayer> readOnly = players;
+
+        players.Upsert(new CollectionPlayer { Id = 1, Name = "a", Gold = 10 });
+
+        Assert.True(readOnly.TryGet(1, out var player));
+        Assert.Equal(10, player.Gold);
+        Assert.Single(readOnly);
+    }
+
+    [Fact]
     public void Upsert_ThenReopen_LoadsLatestValues()
     {
         using (var database = Open())
