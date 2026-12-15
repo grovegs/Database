@@ -78,6 +78,11 @@ public sealed class Document<T> : IDocument<T>, IStore
         }
     }
 
+    void IStore.Clear()
+    {
+        Set(new T());
+    }
+
     void IDisposable.Dispose()
     {
         _file.Dispose();

@@ -156,6 +156,11 @@ namespace GroveGames.Database.Unity.Editor.Tests
                 throw new NotSupportedException();
             }
 
+            public void Clear()
+            {
+                throw new NotSupportedException();
+            }
+
             public void Save()
             {
                 if (IsThrowing)
