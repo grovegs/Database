@@ -56,6 +56,7 @@ database.Save();
 
 - **`GetDocumentCollection`** opens a collection. Keys can be `int`, `long`, `string` or `Guid`, and the key selector picks the key from each value.
 - **`GetDocument`** opens a single value. `Value` is a new `T` until something is stored.
+- **`Clear`** empties the whole database: every open document goes back to a new `T`, every open collection loses its items, and the files of stores that are not open are deleted with every quarantined copy. Open documents and collections stay usable. Use it when the player's data must go, such as after their account is deleted.
 - **Changed in place:** after changing an object you already stored, call `Upsert` or `Set` with it again to store the change.
 - **Opening a name twice** returns the same instance.
 - **Names:** ASCII letters, digits, `_`, `-` and `.`. A name that differs from an open store only in case is rejected, since some file systems would give both the same file.

@@ -484,6 +484,67 @@ public sealed class FileDatabaseTests : IDisposable
         Assert.Equal(2, items.Count);
     }
 
+    [Fact]
+    public void Clear_OpenStores_EmptiesThemAndKeepsThemUsable()
+    {
+        using var database = Open();
+        var items = database.GetDocumentCollection<int, DatabaseItem>("items", item => item.Id);
+        var named = database.GetDocument<DatabaseNamed>("named");
+        items.Upsert(new DatabaseItem { Id = 1 });
+        named.Set(new DatabaseNamed { Name = "ant" });
+
+        database.Clear();
+        items.Upsert(new DatabaseItem { Id = 2 });
+
+        Assert.Equal(2, Assert.Single(items).Id);
+        Assert.Equal(string.Empty, named.Value.Name);
+    }
+
+    [Fact]
+    public void Clear_OpenStores_StayEmptyAfterReopening()
+    {
+        using (var database = Open())
+        {
+            database.GetDocumentCollection<int, DatabaseItem>("items", item => item.Id).Upsert(new DatabaseItem { Id = 1 });
+            database.GetDocument<DatabaseNamed>("named").Set(new DatabaseNamed { Name = "ant" });
+            database.Clear();
+        }
+
+        using var reopened = Open();
+
+        Assert.Empty(reopened.GetDocumentCollection<int, DatabaseItem>("items", item => item.Id));
+        Assert.Equal(string.Empty, reopened.GetDocument<DatabaseNamed>("named").Value.Name);
+    }
+
+    [Fact]
+    public void Clear_StoreNotOpened_DeletesItsFile()
+    {
+        using (var database = Open())
+        {
+            database.GetDocument<DatabaseNamed>("named").Set(new DatabaseNamed { Name = "ant" });
+        }
+
+        using var reopened = Open();
+
+        reopened.Clear();
+
+        Assert.False(File.Exists(Path.Combine(_directory, "named.db")));
+        Assert.Equal(string.Empty, reopened.GetDocument<DatabaseNamed>("named").Value.Name);
+    }
+
+    [Fact]
+    public void Clear_QuarantinedCopies_DeletesThemAndKeepsOtherFiles()
+    {
+        using var database = Open();
+        File.WriteAllText(Path.Combine(_directory, "named.db.corrupt"), "old");
+        File.WriteAllText(Path.Combine(_directory, "named.db.corrupt.1"), "older");
+        File.WriteAllText(Path.Combine(_directory, "notes.txt"), "keep");
+
+        database.Clear();
+
+        Assert.Equal(["notes.txt"], Directory.GetFiles(_directory).Select(Path.GetFileName));
+    }
+
     private FileDatabase Open()
     {
         return new FileDatabase(_directory);

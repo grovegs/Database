@@ -8,6 +8,7 @@ namespace GroveGames.Database;
 public sealed class FileDatabase : IDatabase, IDatabaseInspector
 {
     private const string Extension = ".db";
+    private const string QuarantineSuffix = ".corrupt";
 
     private readonly string _directory;
     private readonly MessagePackSerializer _serializer;
@@ -166,6 +167,36 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
         }
     }
 
+    public void Clear()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        foreach (var store in _stores.Values)
+        {
+            store.Clear();
+        }
+
+        foreach (var path in System.IO.Directory.GetFiles(_directory))
+        {
+            var file = Path.GetFileName(path);
+            var end = file.IndexOf(Extension, StringComparison.Ordinal);
+
+            if (end < 0)
+            {
+                continue;
+            }
+
+            var rest = file.AsSpan(end + Extension.Length);
+
+            if (rest.StartsWith(QuarantineSuffix, StringComparison.Ordinal) || (rest.IsEmpty && !_stores.ContainsKey(file[..end])))
+            {
+                File.Delete(path);
+            }
+        }
+
+        DiskSync.FlushDirectory(_directory);
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -285,11 +316,11 @@ public sealed class FileDatabase : IDatabase, IDatabaseInspector
             return;
         }
 
-        var quarantined = path + ".corrupt";
+        var quarantined = path + QuarantineSuffix;
 
         for (var number = 1; File.Exists(quarantined); number++)
         {
-            quarantined = path + ".corrupt." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            quarantined = path + QuarantineSuffix + "." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         File.Move(path, quarantined);

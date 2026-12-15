@@ -11,4 +11,5 @@ internal interface IStore : IDisposable
     public void WriteItem(int index, object value);
     public void WriteJson(JsonSerializer serializer, IBufferWriter<byte> output);
     public void Sync();
+    public void Clear();
 }
