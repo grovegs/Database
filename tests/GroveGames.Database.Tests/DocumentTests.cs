@@ -1,6 +1,4 @@
-﻿using GroveGames.Serialization;
-
-namespace GroveGames.Database.Tests;
+﻿namespace GroveGames.Database.Tests;
 
 public sealed class DocumentTests : IDisposable
 {
@@ -154,65 +152,5 @@ public sealed class DocumentTests : IDisposable
     private FileDatabase Open()
     {
         return new FileDatabase(_directory);
-    }
-}
-
-[Schema]
-public sealed class DocumentSettings
-{
-    public float Volume = 1f;
-    public string? Language;
-}
-
-[Schema]
-public sealed class DocumentAudio
-{
-    public float Master;
-    public string? Language;
-}
-
-public sealed class DocumentAudioRenameVolume : IMigration<DocumentAudio>
-{
-    public static int Applied;
-
-    public int FromVersion => 1;
-
-    public void Apply(DataValue root)
-    {
-        Applied++;
-        root.AsObject.Rename("volume", "master");
-    }
-}
-
-public sealed class FragileValue
-{
-    public long Gold;
-}
-
-[Formatter]
-public sealed class FragileValueFormatter : IFormatter<FragileValue>
-{
-    public static bool FailWrites;
-
-    public void Write<TWriter>(ref TWriter writer, FragileValue? value) where TWriter : struct, IFormatWriter
-    {
-        if (FailWrites)
-        {
-            throw new InvalidOperationException("The write failed.");
-        }
-
-        writer.WriteInt64(value?.Gold ?? 0);
-    }
-
-    public FragileValue? Read<TReader>(ref TReader reader) where TReader : struct, IFormatReader
-    {
-        return new FragileValue { Gold = reader.ReadInt64() };
-    }
-
-    public void Transcode<TReader, TWriter>(ref TReader reader, ref TWriter writer)
-        where TReader : struct, IFormatReader
-        where TWriter : struct, IFormatWriter
-    {
-        writer.WriteInt64(reader.ReadInt64());
     }
 }
