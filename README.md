@@ -4,10 +4,8 @@ Fast, crash-safe local document database for games on .NET, Unity and Godot, bui
 
 [![Build Status](https://github.com/grovegs/Database/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/Database/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/checks.yml)
-[![Latest Release](https://img.shields.io/github/v/release/grovegs/Database)](https://github.com/grovegs/Database/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.Database)](https://www.nuget.org/packages/GroveGames.Database)
-
----
+[![Latest Release](https://img.shields.io/github/v/release/grovegs/Database)](https://github.com/grovegs/Database/releases/latest)
 
 ## Features
 
@@ -225,13 +223,9 @@ The package ships an agent skill, `grovegames-database`, with the rules for game
 dotnet test
 ```
 
----
-
 ## Contributing
 
 Contributions are welcome. Please read the [contribution guide](https://github.com/grovegs/.github/blob/main/CONTRIBUTING.md) first.
-
----
 
 ## License
 
