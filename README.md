@@ -219,7 +219,7 @@ The package ships an agent skill, `grovegames-database`, with the rules for game
 - **Godot:** the addon's `skills` folder.
 - **.NET:** `skills/grovegames-database/SKILL.md` in the NuGet package.
 
-## Testing
+## Development
 
 ```bash
 dotnet test
@@ -229,15 +229,12 @@ dotnet test
 
 ## Contributing
 
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Write tests for new functionality
-4. Submit a pull request
+Contributions are welcome. Please read the [contribution guide](https://github.com/grovegs/.github/blob/main/CONTRIBUTING.md) first.
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Copyright © Grove Games. GroveGames.Database is open source under the [MIT license](LICENSE).
+
+[![Grove Games](https://raw.githubusercontent.com/grovegs/.github/main/images/grove-games.svg)](https://grove.gs)
