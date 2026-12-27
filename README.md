@@ -169,14 +169,14 @@ The key never leaves the device, but the app's files move to a new device when a
 
 ### Overriding Settings in Code
 
-`AddDatabase(configure)` starts from `UnityDatabaseSettings` and lets code override it, for example per environment:
+`AddDatabase(configure)` starts from `UnityDatabaseSettings` and lets code override it, for example per environment with `UnityEnvironment` from [GroveGames.Platform](https://github.com/grovegs/Platform):
 
 ```csharp
 builder.AddDatabase(ConfigureDatabase);
 
 private static void ConfigureDatabase(IDatabaseBuilder database)
 {
-    database.SetTamperProtection(ApplicationEnvironment.IsProduction);
+    database.SetTamperProtection(UnityEnvironment.IsProduction);
 }
 ```
 
