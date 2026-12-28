@@ -4,10 +4,8 @@ Fast, crash-safe local document database for games on .NET, Unity and Godot, bui
 
 [![Build Status](https://github.com/grovegs/Database/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/Database/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/checks.yml)
-[![Latest Release](https://img.shields.io/github/v/release/grovegs/Database)](https://github.com/grovegs/Database/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.Database)](https://www.nuget.org/packages/GroveGames.Database)
-
----
+[![Latest Release](https://img.shields.io/github/v/release/grovegs/Database)](https://github.com/grovegs/Database/releases/latest)
 
 ## Features
 
@@ -171,14 +169,14 @@ The key never leaves the device, but the app's files move to a new device when a
 
 ### Overriding Settings in Code
 
-`AddDatabase(configure)` starts from `UnityDatabaseSettings` and lets code override it, for example per environment:
+`AddDatabase(configure)` starts from `UnityDatabaseSettings` and lets code override it, for example per environment with `UnityEnvironment` from [GroveGames.Platform](https://github.com/grovegs/Platform):
 
 ```csharp
 builder.AddDatabase(ConfigureDatabase);
 
 private static void ConfigureDatabase(IDatabaseBuilder database)
 {
-    database.SetTamperProtection(ApplicationEnvironment.IsProduction);
+    database.SetTamperProtection(UnityEnvironment.IsProduction);
 }
 ```
 
@@ -219,25 +217,18 @@ The package ships an agent skill, `grovegames-database`, with the rules for game
 - **Godot:** the addon's `skills` folder.
 - **.NET:** `skills/grovegames-database/SKILL.md` in the NuGet package.
 
-## Testing
+## Development
 
 ```bash
 dotnet test
 ```
 
----
-
 ## Contributing
 
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Write tests for new functionality
-4. Submit a pull request
-
----
+Contributions are welcome. Please read the [contribution guide](https://github.com/grovegs/.github/blob/main/CONTRIBUTING.md) first.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Copyright © Grove Games. GroveGames.Database is open source under the [MIT license](LICENSE).
+
+[![Grove Games](https://raw.githubusercontent.com/grovegs/.github/main/images/grove-games.svg)](https://grove.gs)
