@@ -1,6 +1,4 @@
-﻿using GroveGames.Serialization;
-
-namespace GroveGames.Database.Tests;
+﻿namespace GroveGames.Database.Tests;
 
 public sealed class DocumentCollectionTests : IDisposable
 {
@@ -313,56 +311,5 @@ public sealed class DocumentCollectionTests : IDisposable
     private static IDocumentCollection<int, CollectionPlayer> Players(FileDatabase database)
     {
         return database.GetDocumentCollection<int, CollectionPlayer>("players", player => player.Id);
-    }
-}
-
-[Schema]
-public sealed class CollectionPlayer
-{
-    public int Id;
-    public string? Name;
-    public long Gold;
-}
-
-[Schema]
-public sealed class CollectionProfile
-{
-    public int Id;
-    public string? DisplayName;
-}
-
-public sealed class CollectionProfileRenameName : IMigration<CollectionProfile>
-{
-    public int FromVersion => 1;
-
-    public void Apply(DataValue root)
-    {
-        root.AsObject.Rename("name", "displayName");
-    }
-}
-
-[Schema]
-public sealed class CollectionTagged
-{
-    public string? Tag;
-}
-
-[Schema]
-public sealed class CollectionRank
-{
-    public int Id;
-    public long Score;
-}
-
-public sealed class CollectionRankAddScore : IMigration<CollectionRank>
-{
-    public static int Applied;
-
-    public int FromVersion => 1;
-
-    public void Apply(DataValue root)
-    {
-        Applied++;
-        root.AsObject.Rename("gold", "score");
     }
 }

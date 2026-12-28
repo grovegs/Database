@@ -342,5 +342,21 @@ public sealed class MigrationGeneratorTests
             run.GeneratedTrees.Select(tree => tree.ToString()).ToImmutableArray());
     }
 
-    private sealed record GeneratorResult(ImmutableArray<Diagnostic> GeneratorDiagnostics, ImmutableArray<Diagnostic> CompilationErrors, ImmutableArray<string> GeneratedSources);
+    private sealed class GeneratorResult
+    {
+        private readonly ImmutableArray<Diagnostic> _generatorDiagnostics;
+        private readonly ImmutableArray<Diagnostic> _compilationErrors;
+        private readonly ImmutableArray<string> _generatedSources;
+
+        public ImmutableArray<Diagnostic> GeneratorDiagnostics => _generatorDiagnostics;
+        public ImmutableArray<Diagnostic> CompilationErrors => _compilationErrors;
+        public ImmutableArray<string> GeneratedSources => _generatedSources;
+
+        public GeneratorResult(ImmutableArray<Diagnostic> generatorDiagnostics, ImmutableArray<Diagnostic> compilationErrors, ImmutableArray<string> generatedSources)
+        {
+            _generatorDiagnostics = generatorDiagnostics;
+            _compilationErrors = compilationErrors;
+            _generatedSources = generatedSources;
+        }
+    }
 }

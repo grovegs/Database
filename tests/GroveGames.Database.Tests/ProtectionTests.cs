@@ -402,16 +402,3 @@ public sealed class ProtectionTests : IDisposable
         return Path.Combine(_directory, name + ".db");
     }
 }
-
-[Schema]
-public sealed class ProtectedWallet
-{
-    public long Gold;
-}
-
-[Schema]
-public sealed class ProtectedItem
-{
-    public int Id;
-    public int Count;
-}
