@@ -1,4 +1,4 @@
-﻿using GroveGames.Database.Generator.Models;
+using GroveGames.Database.Generator.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 

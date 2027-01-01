@@ -1,4 +1,4 @@
-﻿namespace GroveGames.Database.Storage;
+namespace GroveGames.Database.Storage;
 
 internal enum StoreKind : byte
 {

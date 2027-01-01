@@ -1,4 +1,4 @@
-﻿namespace GroveGames.Database.Generator.Models;
+namespace GroveGames.Database.Generator.Models;
 
 internal sealed record MigrationModel
 {

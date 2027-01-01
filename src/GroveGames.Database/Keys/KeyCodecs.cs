@@ -1,4 +1,4 @@
-﻿namespace GroveGames.Database.Keys;
+namespace GroveGames.Database.Keys;
 
 internal static class KeyCodecs
 {

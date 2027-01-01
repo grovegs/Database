@@ -1,4 +1,4 @@
-﻿namespace GroveGames.Database;
+namespace GroveGames.Database;
 
 public interface IDocumentCollection<TKey, T> : IReadOnlyDocumentCollection<TKey, T>
     where TKey : notnull

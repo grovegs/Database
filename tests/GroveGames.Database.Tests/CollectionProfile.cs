@@ -1,4 +1,4 @@
-﻿using GroveGames.Serialization;
+using GroveGames.Serialization;
 
 namespace GroveGames.Database.Tests;
 
