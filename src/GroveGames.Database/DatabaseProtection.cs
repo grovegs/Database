@@ -1,4 +1,4 @@
-﻿using GroveGames.Database.Storage;
+using GroveGames.Database.Storage;
 
 namespace GroveGames.Database;
 

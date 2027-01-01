@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using GroveGames.Database.Generator.Models;
 
 namespace GroveGames.Database.Generator;

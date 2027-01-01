@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using GroveGames.Database.Storage;
 using GroveGames.Serialization;
 

@@ -1,4 +1,4 @@
-﻿namespace GroveGames.Database;
+namespace GroveGames.Database;
 
 public sealed class DatabaseTamperedException : Exception
 {

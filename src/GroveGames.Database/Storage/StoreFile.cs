@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using GroveGames.Serialization;
 
 namespace GroveGames.Database.Storage;
