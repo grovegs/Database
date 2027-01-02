@@ -26,7 +26,7 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageIcon>Icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>Fast, crash-safe local document database in C# for games on Unity, Godot and .NET.</Description>
+    <Description>Fast, crash-safe local document database in C# for games on Unity, Godot and .NET, with migrations and tamper protection.</Description>
     <PackageTags>database;embedded-database;save-system;unity;godot;gamedev</PackageTags>
   </PropertyGroup>
 
