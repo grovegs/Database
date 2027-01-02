@@ -2,7 +2,7 @@
   "name": "com.grovegames.database",
   "version": "0.12.1",
   "displayName": "GroveGames.Database",
-  "description": "Fast, crash-safe local document database for games on .NET, Unity and Godot",
+  "description": "Save games that survive a crash: a fast local database with migrations and tamper protection. C# for Unity, Godot and .NET.",
   "unity": "6000.7",
   "documentationUrl": "https://github.com/grovegs/Database",
   "changelogUrl": "https://github.com/grovegs/Database/releases",

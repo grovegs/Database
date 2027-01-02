@@ -1,6 +1,6 @@
 # GroveGames.Database
 
-Fast, crash-safe local document database for games on .NET, Unity and Godot, built on [GroveGames.Serialization](https://github.com/grovegs/Serialization).
+Save games that survive a crash: a fast local database with migrations and tamper protection. C# for Unity, Godot and .NET. Built on [GroveGames.Serialization](https://github.com/grovegs/Serialization).
 
 [![Build Status](https://github.com/grovegs/Database/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/Database/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/Database/actions/workflows/checks.yml)
